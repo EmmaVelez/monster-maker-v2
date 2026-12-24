@@ -1,4 +1,5 @@
 import type { PlayerView } from '@mm/game-core';
+import { Icon } from './Icon';
 import { cn, progressPercent } from './gameLogic';
 
 /**
@@ -42,7 +43,7 @@ export function ProgressTrack({
           <span className="track-fill track-fill-enter" style={{ width: `${pct}%` }} />
           {entryDist > 0 && <span className="track-marker" style={{ left: `${pct}%` }} />}
           <span className="track-end track-end-chest" title={`Treasure chest at ${threshold}`} aria-hidden="true">
-            🎁
+            <Icon name="chest" size={15} />
           </span>
         </div>
         <div className="track-foot">
@@ -74,7 +75,7 @@ export function ProgressTrack({
         >
           <span className="track-fill track-fill-exit" style={{ width: '100%' }} />
           <span className="track-end track-end-surface" aria-hidden="true">
-            🏁
+            <Icon name="flag" size={15} />
           </span>
         </div>
         <div className="track-foot">
@@ -107,7 +108,7 @@ export function ProgressTrack({
         <span className="track-fill track-fill-exit" style={{ width: `${pct}%` }} />
         {exitDist > 0 && <span className="track-marker track-marker-exit" style={{ left: `${pct}%` }} />}
         <span className="track-end track-end-surface" title="Surface" aria-hidden="true">
-          🏁
+          <Icon name="flag" size={15} />
         </span>
       </div>
       <div className="track-foot">

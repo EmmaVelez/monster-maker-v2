@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { TREASURE } from '@mm/game-core';
 import type { Action, GameView, PendingView, PlayerView } from '@mm/game-core';
 import { CardArt } from './CardArt';
+import { Icon } from './Icon';
 import { cardInfo, cn, myPending, myPlayer, treasureValueBadge } from './gameLogic';
 
 type TreasurePending = Extract<PendingView, { type: 'treasureDiscard' }>;
@@ -46,7 +47,7 @@ function TrapPrompt({
       <div className="prompt-card prompt-trap">
         <header className="prompt-head">
           <span className="prompt-icon" aria-hidden="true">
-            🪤
+            <Icon name="trap" size={26} />
           </span>
           <div>
             <h2>Trap!</h2>
@@ -82,7 +83,7 @@ function TrapPrompt({
           </span>
           <button
             type="button"
-            className="btn btn-primary btn-big"
+            className="btn btn--primary btn--large"
             disabled={keep === null}
             onClick={() => {
               if (keep !== null) onAction({ type: 'resolveTrap', keepUid: keep });
@@ -111,7 +112,7 @@ function TreasureDiscardPrompt({ pending, onAction }: { pending: TreasurePending
       <div className="prompt-card prompt-treasure">
         <header className="prompt-head">
           <span className="prompt-icon" aria-hidden="true">
-            💰
+            <Icon name="chest" size={26} />
           </span>
           <div>
             <h2>Third treasure!</h2>
@@ -142,7 +143,11 @@ function TreasureDiscardPrompt({ pending, onAction }: { pending: TreasurePending
                   {def !== undefined ? treasureValueBadge(def) : ''}
                   {o.open ? ' · OPEN' : ''}
                 </span>
-                {!o.canDiscard && <span className="prompt-lock">🔒 OPEN — cannot discard</span>}
+                {!o.canDiscard && (
+                  <span className="prompt-lock">
+                    <Icon name="lock" size={11} /> OPEN — cannot discard
+                  </span>
+                )}
               </div>
             );
           })}
@@ -155,7 +160,7 @@ function TreasureDiscardPrompt({ pending, onAction }: { pending: TreasurePending
           </span>
           <button
             type="button"
-            className="btn btn-primary btn-big"
+            className="btn btn--primary btn--large"
             disabled={chosen === undefined || !chosen.canDiscard}
             onClick={() => {
               if (chosen !== undefined) onAction({ type: 'resolveTreasureDiscard', discardUid: chosen.uid });
@@ -186,7 +191,7 @@ function HealPrompt({ pending, onAction }: { pending: HealPending; onAction: (ac
       <div className="prompt-card prompt-heal">
         <header className="prompt-head">
           <span className="prompt-icon" aria-hidden="true">
-            ✨
+            <Icon name="heal" size={25} />
           </span>
           <div>
             <h2>Cleric's healing</h2>
@@ -208,7 +213,15 @@ function HealPrompt({ pending, onAction }: { pending: HealPending; onAction: (ac
                 aria-pressed={clericUid === c.uid}
               >
                 <CardArt defId={c.defId} size="sm" zoom={false} />
-                <span>{clericUid === c.uid ? '✓ Spending this Cleric' : 'Use this Cleric'}</span>
+                <span>
+                  {clericUid === c.uid ? (
+                    <>
+                      <Icon name="check" size={13} /> Spending this Cleric
+                    </>
+                  ) : (
+                    'Use this Cleric'
+                  )}
+                </span>
               </button>
             ))}
           </div>
@@ -242,7 +255,7 @@ function HealPrompt({ pending, onAction }: { pending: HealPending; onAction: (ac
             </button>
             <button
               type="button"
-              className="btn btn-primary btn-big"
+              className="btn btn--primary btn--large"
               disabled={!ready}
               onClick={() => {
                 if (returnUid !== null && clericUid !== null) {

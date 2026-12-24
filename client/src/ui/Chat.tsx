@@ -67,7 +67,7 @@ export function ChatForm({
         aria-label="Chat message"
         autoComplete="off"
       />
-      <button type="submit" className="btn btn-small" disabled={disabled || text.trim() === ''}>
+      <button type="submit" className="btn btn--small btn--primary" disabled={disabled || text.trim() === ''}>
         Send
       </button>
     </form>

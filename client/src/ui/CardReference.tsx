@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ADVENTURE_DEFS, TREASURE_DEFS } from '@mm/game-core';
 import type { TreasureDef } from '@mm/game-core';
 import { CardArt } from './CardArt';
+import { Icon } from './Icon';
 import { cardInfo, cn } from './gameLogic';
 import { useEscape } from './useEscape';
 
@@ -100,20 +101,28 @@ export function CardReference({ onClose }: { onClose: () => void }) {
       <div className="modal ref-modal">
         <header className="ref-head">
           <div className="ref-title-wrap">
-            <h2 className="ref-title">📖 Card Reference</h2>
+            <span className="eyebrow ref-eyebrow">
+              <Icon name="search" size={13} /> Compendium
+            </span>
+            <h2 className="ref-title">
+              <Icon name="book" size={20} /> Card Reference
+            </h2>
             <p className="ref-subtitle">125 Adventure Cards + 25 Treasure Cards — every card in the box, with English rules text.</p>
           </div>
-          <input
-            className="ref-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, class, effect…"
-            aria-label="Search cards"
-            autoFocus
-          />
-          <button type="button" className="btn modal-close" onClick={onClose} aria-label="Close card reference">
-            ✕
+          <div className="ref-search-wrap">
+            <Icon name="search" size={15} />
+            <input
+              className="ref-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search name, class, effect…"
+              aria-label="Search cards"
+              autoFocus
+            />
+          </div>
+          <button type="button" className="icon-btn modal-close" onClick={onClose} aria-label="Close card reference">
+            <Icon name="x" size={18} />
           </button>
         </header>
         <nav className="ref-tabs" aria-label="Card categories">
@@ -179,7 +188,7 @@ export function CardReference({ onClose }: { onClose: () => void }) {
             ) : (
               <div className="ref-detail-empty">
                 <div className="ref-detail-empty-mark" aria-hidden="true">
-                  🃏
+                  <Icon name="cards" size={36} />
                 </div>
                 <p className="ref-detail-empty-title">Inspect a card</p>
                 <p className="muted small">

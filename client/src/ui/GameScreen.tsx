@@ -6,6 +6,7 @@ import { ActionDock } from './ActionDock';
 import { BattleReport, type BattleEvent } from './BattleReport';
 import { ChatFeed, ChatForm } from './Chat';
 import { GameLogPanel } from './GameLogPanel';
+import { Icon } from './Icon';
 import { OwnPanel, RivalPanel } from './PlayerPanels';
 import { Prompts } from './Prompts';
 import { VictoryJudgment } from './VictoryJudgment';
@@ -38,9 +39,7 @@ interface ReportState {
   actorMe: boolean;
 }
 
-const WIDE_QUERY = '(min-width: 1081px)';
-
-/** The table: top bar, rival panels, own expedition, sidebar (log/chat), action dock and overlays. */
+/** The table: top bar, sidebar (party + log/chat), expedition board, action dock and overlays. */
 export function GameScreen({ view, modeKind, onOpenReference, onOpenRules }: GameScreenProps) {
   const localMode = modeKind === 'local';
 
@@ -67,14 +66,13 @@ export function GameScreen({ view, modeKind, onOpenReference, onOpenRules }: Gam
   const actor = playerById(view, actorId);
   const isHost = localMode ? true : view.hostId !== null && view.hostId === sessionId;
   const online = status === 'connected';
+  const connClass = online ? 'online' : status === 'connecting' ? 'connecting' : 'offline';
 
   const [mode, setMode] = useState<UiMode>({ kind: 'idle' });
   const [selected, setSelected] = useState<string[]>([]);
   const [report, setReport] = useState<ReportState | null>(null);
   const [victoryDismissed, setVictoryDismissed] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
-    typeof window === 'undefined' ? true : window.matchMedia(WIDE_QUERY).matches,
-  );
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'log' | 'chat'>('log');
   const [copied, setCopied] = useState(false);
 
@@ -124,7 +122,7 @@ export function GameScreen({ view, modeKind, onOpenReference, onOpenRules }: Gam
       const def = TREASURE[t.defId];
       if (def !== undefined) {
         toast(
-          `New treasure: ${def.name} — ${t.open ? 'OPEN, revealed to everyone' : t.revealed ? 'face up' : 'kept face down, only you can see it'}.`,
+          `New treasure: ${def.name} - ${t.open ? 'OPEN, revealed to everyone' : t.revealed ? 'face up' : 'kept face down, only you can see it'}.`,
           'success',
         );
       }
@@ -141,16 +139,6 @@ export function GameScreen({ view, modeKind, onOpenReference, onOpenRules }: Gam
     if (myTurn) toast('Your turn!', 'info');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
-
-  // Close the off-canvas sidebar when the viewport narrows across the breakpoint.
-  useEffect(() => {
-    const mq = window.matchMedia(WIDE_QUERY);
-    const onChange = (e: MediaQueryListEvent): void => {
-      if (!e.matches) setSidebarOpen(false);
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
 
   // --- actions -------------------------------------------------------------------
   const dispatch = useCallback(
@@ -180,7 +168,7 @@ export function GameScreen({ view, modeKind, onOpenReference, onOpenRules }: Gam
     if (!myTurn) {
       toast(
         view.pending !== null
-          ? 'Another player has a prompt open — the table resumes once they resolve it.'
+          ? 'Another player has a prompt open - the table resumes once they resolve it.'
           : `It's ${actor?.name ?? 'another player'}'s turn. You can act when the turn passes to you.`,
         'info',
       );
@@ -227,7 +215,7 @@ export function GameScreen({ view, modeKind, onOpenReference, onOpenRules }: Gam
     }
     if (d.kind === 'monster') {
       if (legalMonsterTargets(view, me).length === 0) {
-        toast('No rival can receive a monster right now — they need a Labyrinth Card, no monster, and must not be returning.', 'info');
+        toast('No rival can receive a monster right now - they need a Labyrinth Card, no monster, and must not be returning.', 'info');
         return;
       }
       setSelected([]);
@@ -237,14 +225,14 @@ export function GameScreen({ view, modeKind, onOpenReference, onOpenRules }: Gam
     if (d.kind === 'character' || d.kind === 'cleric') {
       toast(
         me.monster !== null
-          ? 'Press “Battle” (or click the monster) to send your characters into battle.'
+          ? 'Press "Battle" (or click the monster) to send your characters into battle.'
           : 'Character Cards are used in battle when a monster blocks your labyrinth.',
         'info',
       );
       return;
     }
     if (d.kind === 'trap') {
-      toast('Trap cards are never played — they resolve automatically when drawn while refreshing your hand.', 'info');
+      toast('Trap cards are never played - they resolve automatically when drawn while refreshing your hand.', 'info');
     }
   };
 
@@ -278,11 +266,8 @@ export function GameScreen({ view, modeKind, onOpenReference, onOpenRules }: Gam
   };
 
   const openSidebar = (tab: 'log' | 'chat'): void => {
-    if (sidebarOpen && sidebarTab === tab) setSidebarOpen(false);
-    else {
-      setSidebarTab(tab);
-      setSidebarOpen(true);
-    }
+    setSidebarTab(tab);
+    setSidebarOpen(true);
   };
 
   // --- derived render data ----------------------------------------------------------
@@ -295,196 +280,316 @@ export function GameScreen({ view, modeKind, onOpenReference, onOpenRules }: Gam
   const showVictory = view.phase === 'finished' && view.scores !== null && !victoryDismissed;
   const chatCount = view.chat.filter((c) => !c.system).length;
 
+  const phaseLabel =
+    view.phase === 'finished'
+      ? 'Game over'
+      : view.pending !== null
+        ? 'Decision'
+        : view.endPhase
+          ? 'End phase'
+          : 'Expedition';
+  const phaseClass =
+    view.phase === 'finished'
+      ? 'phase-pill--gameOver'
+      : view.pending !== null
+        ? 'phase-pill--dungeon'
+        : view.endPhase
+          ? 'phase-pill--end'
+          : 'phase-pill--expedition';
+  const headerSub = localMode ? 'Pass & Play' : roomCode !== null ? `Table ${roomCode}` : 'Table';
+
   return (
     <div className={cn('app', sidebarOpen && 'sidebar-open')} data-phase={view.phase} data-mode={mode.kind}>
-      <header className="topbar">
-        <div className="topbar-brand">
-          <span className="brand-mark" aria-hidden="true">
-            ⚔
-          </span>
-          <span className="brand-name">
-            Monster Maker <span className="brand-v2">v2</span>
-          </span>
-          {localMode ? (
-            <span className="topbar-chip topbar-chip-local">Pass &amp; Play</span>
-          ) : (
-            roomCode !== null && (
-              <button type="button" className="topbar-chip topbar-room" onClick={() => void copyCode()} title="Click to copy the room code">
-                Room <b>{roomCode}</b> {copied ? '✓' : '⧉'}
-              </button>
-            )
-          )}
+      <header className="game-top">
+        <div className="game-top__left">
+          <div className="brand brand--compact">
+            <span className="brand__sigil">
+              <Icon name="labyrinth" size={20} />
+            </span>
+            <div className="brand__text">
+              <span className="brand__name">Monster Maker</span>
+              <span className="brand__sub">{headerSub}</span>
+            </div>
+          </div>
+          <div className="game-top__divider" />
+          <div className="turn-meta" role="status" aria-live="polite">
+            <span className="turn-meta__round">Turn {view.turn}</span>
+            <span className={cn('phase-pill', phaseClass)}>{phaseLabel}</span>
+            <span className="turn-meta__player">
+              {view.phase === 'finished'
+                ? 'Victory Judgment'
+                : view.pending !== null
+                  ? `${playerName(view, view.pending.playerId)} is deciding…`
+                  : myTurn
+                    ? 'Your move'
+                    : actor !== undefined
+                      ? `${actor.name}${actor.isBot ? ' (AI)' : ''}`
+                      : ''}
+            </span>
+          </div>
         </div>
 
-        <div className="topbar-turn" role="status" aria-live="polite">
-          <span className="topbar-turn-num">Turn {view.turn}</span>
-          {view.phase === 'finished' ? (
-            <span className="topbar-turn-actor">Victory Judgment</span>
-          ) : view.pending !== null ? (
-            <span className="topbar-turn-actor">{playerName(view, view.pending.playerId)} is deciding…</span>
-          ) : (
-            <span className={cn('topbar-turn-actor', myTurn && 'is-me')}>
-              {myTurn ? 'Your turn' : `${actor?.name ?? '…'} is acting`}
-              {!myTurn && actor?.isBot === true ? ' 🤖' : ''}
-            </span>
+        <div className="game-top__right">
+          {roomCode !== null && !localMode && (
+            <button
+              type="button"
+              className="btn btn--small btn--ghost top-btn top-room"
+              onClick={() => void copyCode()}
+              title="Copy the room code"
+            >
+              <Icon name={copied ? 'check' : 'copy'} size={15} />
+              <span className="top-btn__label">
+                Room <b>{roomCode}</b>
+              </span>
+            </button>
           )}
           {view.endPhase && view.phase === 'playing' && (
-            <span className="phase-chip" title="The first player exited: no more hand refreshes for anyone">
-              End Phase · no refresh
+            <span className="top-flag top-flag--danger" title="The first player exited: no more hand refreshes for anyone">
+              <Icon name="bolt" size={13} /> End phase
             </span>
           )}
           {view.threshold !== 100 && (
-            <span className="topbar-chip topbar-chip-soft" title="Distance needed to reach the treasure chest">
-              Chest at {view.threshold}
+            <span className="top-flag top-flag--gold" title="Distance needed to reach the treasure chest">
+              <Icon name="chest" size={13} /> Chest at {view.threshold}
             </span>
           )}
-        </div>
-
-        <div className="topbar-actions">
-          <span className="deck-chips" aria-label="Deck counts">
-            <span className="deck-chip" title="Adventure deck remaining">
-              🎴 {view.deckCount}
-            </span>
-            <span className="deck-chip" title="Adventure discard pile">
-              ♻ {view.discardCount}
-            </span>
-            <span className="deck-chip" title="Treasure deck remaining">
-              💰 {view.treasureDeckCount}
-            </span>
+          <span className="top-flag" title="Adventure deck remaining">
+            <Icon name="cards" size={13} /> {view.deckCount}
           </span>
-          {!localMode && !online && (
-            <span className="conn-chip conn-disconnected" title="The connection dropped — reconnecting automatically">
-              <span className="conn-dot" />
-              Reconnecting…
+          <span className="top-flag" title="Adventure discard pile">
+            <Icon name="scroll" size={13} /> {view.discardCount}
+          </span>
+          <span className="top-flag top-flag--gold" title="Treasure deck remaining">
+            <Icon name="chest" size={13} /> {view.treasureDeckCount}
+          </span>
+          {!localMode && (
+            <span className={`conn conn--${connClass} conn--compact`} title="Connection status">
+              <span className="conn__dot" />
+              {online ? 'Live' : status === 'connecting' ? 'Connecting' : 'Reconnecting'}
             </span>
           )}
-          <button type="button" className="btn btn-ghost btn-top" onClick={onOpenReference} title="Card Reference">
-            📖<span className="btn-top-label"> Cards</span>
+          <button type="button" className="btn btn--small btn--ghost top-btn" onClick={onOpenReference} title="Card Reference">
+            <Icon name="search" size={16} />
+            <span className="top-btn__label">Cards</span>
           </button>
-          <button type="button" className="btn btn-ghost btn-top" onClick={onOpenRules} title="How to Play">
-            📜<span className="btn-top-label"> Rules</span>
+          <button type="button" className="btn btn--small btn--ghost top-btn" onClick={onOpenRules} title="How to Play">
+            <Icon name="book" size={16} />
+            <span className="top-btn__label">Rules</span>
           </button>
           <button
             type="button"
-            className={cn('btn btn-ghost btn-top', sidebarOpen && sidebarTab === 'log' && 'is-active')}
+            className={cn('btn btn--small btn--ghost top-btn', sidebarOpen && sidebarTab === 'log' && 'is-active')}
             onClick={() => openSidebar('log')}
-            title="Game log"
+            title="Expedition log"
           >
-            🧾<span className="btn-top-label"> Log</span>
+            <Icon name="scroll" size={16} />
+            <span className="top-btn__label">Log</span>
           </button>
           <button
             type="button"
-            className={cn('btn btn-ghost btn-top', sidebarOpen && sidebarTab === 'chat' && 'is-active')}
+            className={cn('btn btn--small btn--ghost top-btn', sidebarOpen && sidebarTab === 'chat' && 'is-active')}
             onClick={() => openSidebar('chat')}
             title="Table chat"
           >
-            💬<span className="btn-top-label"> Chat</span>
-            {chatCount > 0 && <span className="btn-top-count">{chatCount}</span>}
+            <Icon name="chat" size={16} />
+            <span className="top-btn__label">Chat</span>
+            {chatCount > 0 && <span className="top-btn__count">{chatCount}</span>}
           </button>
-          <button type="button" className="btn btn-ghost btn-top" onClick={handleLeave} title={localMode ? 'Exit to menu' : 'Leave the room'}>
-            🚪<span className="btn-top-label"> {localMode ? 'Exit' : 'Leave'}</span>
+          <button
+            type="button"
+            className="btn btn--small btn--ghost top-btn"
+            onClick={handleLeave}
+            title={localMode ? 'Exit to menu' : 'Leave the room'}
+          >
+            <Icon name={localMode ? 'door' : 'leave'} size={16} />
+            <span className="top-btn__label">{localMode ? 'Exit' : 'Leave'}</span>
           </button>
         </div>
       </header>
 
       <div className="app-body">
-        <main className="table">
-          {rivals.length > 0 && (
-            <section className="rivals-section" aria-label="Rivals">
-              <div className="section-label">
-                <span>{spectator ? 'Players' : rivals.length === 1 ? 'Your rival' : 'Rivals'}</span>
-                <span className="section-line" aria-hidden="true" />
-              </div>
-              <div className={cn('rivals-grid', `rivals-grid-${Math.min(rivals.length, 3)}`)}>
-                {rivals.map((p) => (
-                  <RivalPanel
+        <div
+          className={cn('sidebar-scrim', sidebarOpen && 'is-open')}
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+        <aside className={cn('game-sidebar', sidebarOpen && 'is-open')} aria-label="Expedition party, game log and chat">
+          <div className="game-sidebar__mobile-head">
+            <strong>Expedition</strong>
+            <button type="button" className="icon-btn" onClick={() => setSidebarOpen(false)} aria-label="Close sidebar">
+              <Icon name="x" size={18} />
+            </button>
+          </div>
+
+          <section className="sidebar-section">
+            <div className="sidebar-title">
+              <h2>
+                <Icon name="users" size={15} /> Party
+              </h2>
+              <span>{view.players.length} adventurers</span>
+            </div>
+            <ul className="player-list">
+              {view.players.map((p) => {
+                const isCurrent =
+                  view.phase === 'playing' &&
+                  ((view.pending !== null && view.pending.playerId === p.id) || view.currentPlayerId === p.id);
+                const isDeciding = view.pending?.playerId === p.id;
+                return (
+                  <li
                     key={p.id}
-                    view={view}
-                    player={p}
-                    placeTarget={placeTargets.has(p.id)}
-                    placingMonsterName={placingMonsterName}
-                    onPlaceHere={() => handlePlaceAt(p.id)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
+                    className={cn('player-row', isCurrent && 'player-row--active', p.exited && 'player-row--exited')}
+                  >
+                    <span className={cn('player-row__avatar', p.isBot && 'player-row__avatar--bot')}>
+                      {p.isBot ? <Icon name="bot" size={17} /> : p.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <div className="player-row__body">
+                      <div className="player-row__name">
+                        <strong>
+                          {p.name}
+                          {p.isMe ? ' (you)' : ''}
+                        </strong>
+                        {isDeciding && <span className="tag tag--active">Deciding</span>}
+                        {isCurrent && !isDeciding && <span className="tag tag--active">Acting</span>}
+                        {p.isBot && <span className="tag">AI</span>}
+                        {p.exited && <span className="tag tag--gold">Out</span>}
+                      </div>
+                      <div className="player-row__stats">
+                        <span title="Progress">
+                          <Icon name={p.exiting ? 'flag' : 'compass'} size={12} />
+                          {p.exited
+                            ? 'Returned'
+                            : p.exiting
+                              ? `${p.exitDist}/${p.returnTarget} exit`
+                              : `${p.entryDist}/${view.threshold} chest`}
+                        </span>
+                        <span title="Cards in hand">
+                          <Icon name="cards" size={12} /> {p.handCount}
+                        </span>
+                        <span title="Treasures held">
+                          <Icon name="chest" size={12} /> {p.treasures.length}
+                        </span>
+                        <span title="Monsters defeated">
+                          <Icon name="swords" size={12} /> {p.stats.monstersDefeated}
+                        </span>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="table-piles">
+              <span title="Adventure deck remaining">
+                <Icon name="cards" size={13} /> {view.deckCount} deck
+              </span>
+              <span title="Adventure discard pile">
+                <Icon name="scroll" size={13} /> {view.discardCount} discard
+              </span>
+              <span title="Treasure deck remaining">
+                <Icon name="chest" size={13} /> {view.treasureDeckCount} treasure
+              </span>
+            </div>
+          </section>
 
-          {me !== undefined ? (
-            <section className="own-section" aria-label="Your expedition">
-              <div className="section-label">
-                <span>Your expedition</span>
-                <span className="section-line" aria-hidden="true" />
-              </div>
-              <OwnPanel view={view} me={me} onBattleClick={myTurn && pendingMine === null ? () => handleSetMode({ kind: 'battle' }) : undefined} />
-            </section>
-          ) : (
-            <section className="spectator-banner panel" aria-label="Spectator">
-              <span aria-hidden="true">👁</span>
-              <div>
-                <b>You are watching this game as a spectator.</b>
-                <p className="muted small">Hands and face-down treasures stay hidden, but every move is shown live.</p>
-              </div>
-              <button type="button" className="btn btn-small" onClick={handleLeave}>
-                Leave
+          <section className="sidebar-section sidebar-section--feed">
+            <div className="feed-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarTab === 'log'}
+                className={sidebarTab === 'log' ? 'is-active' : ''}
+                onClick={() => setSidebarTab('log')}
+              >
+                <Icon name="scroll" size={14} /> Chronicle
               </button>
-            </section>
-          )}
-        </main>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarTab === 'chat'}
+                className={sidebarTab === 'chat' ? 'is-active' : ''}
+                onClick={() => setSidebarTab('chat')}
+              >
+                <Icon name="chat" size={14} /> Table chat
+                {chatCount > 0 && <span className="sidebar-count">{chatCount}</span>}
+              </button>
+            </div>
+            {sidebarTab === 'log' ? (
+              <GameLogPanel view={view} />
+            ) : (
+              <div className="sidebar-chat">
+                <ChatFeed chat={view.chat} />
+                <ChatForm
+                  onSend={(text) => {
+                    if (localMode) {
+                      toast('Chat is for online rooms - pass & play happens on one screen.', 'info');
+                      return false;
+                    }
+                    if (!online) return false;
+                    sendChat(text);
+                    return true;
+                  }}
+                  disabled={!localMode && !online}
+                  placeholder={localMode ? 'Chat is for online rooms' : 'Message the table.'}
+                />
+              </div>
+            )}
+          </section>
+        </aside>
 
-        {sidebarOpen && (
-          <>
-            <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
-            <aside className="sidebar" aria-label="Game log and chat">
-              <header className="sidebar-head">
-                <div className="sidebar-tabs" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={sidebarTab === 'log'}
-                    className={cn('sidebar-tab', sidebarTab === 'log' && 'is-active')}
-                    onClick={() => setSidebarTab('log')}
-                  >
-                    🧾 Game log
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={sidebarTab === 'chat'}
-                    className={cn('sidebar-tab', sidebarTab === 'chat' && 'is-active')}
-                    onClick={() => setSidebarTab('chat')}
-                  >
-                    💬 Chat
-                    {chatCount > 0 && <span className="sidebar-count">{chatCount}</span>}
-                  </button>
+        <main className="table game-board">
+          <div className="game-board__inner">
+            {spectator && (
+              <div className="spectator-banner" aria-label="Spectator">
+                <Icon name="eye" size={15} />
+                <div>
+                  <b>You are watching this game as a spectator.</b>
+                  <p className="muted small">Hands and face-down treasures stay hidden, but every move is shown live.</p>
                 </div>
-                <button type="button" className="btn btn-tiny sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close sidebar">
-                  ✕
+                <button type="button" className="btn btn--small" onClick={handleLeave}>
+                  Leave
                 </button>
-              </header>
-              {sidebarTab === 'log' ? (
-                <GameLogPanel view={view} />
-              ) : (
-                <div className="sidebar-chat">
-                  <ChatFeed chat={view.chat} />
-                  <ChatForm
-                    onSend={(text) => {
-                      if (localMode) {
-                        toast('Chat is for online rooms — pass & play happens on one screen.', 'info');
-                        return false;
-                      }
-                      if (!online) return false;
-                      sendChat(text);
-                      return true;
-                    }}
-                    disabled={!localMode && !online}
-                    placeholder={localMode ? 'Chat is for online rooms' : 'Message the table…'}
-                  />
+              </div>
+            )}
+
+            {rivals.length > 0 && (
+              <section className="rivals-section" aria-label="Rivals">
+                <div className="section-head">
+                  <div className="section-head__title">
+                    <span className="section-head__sigil section-head__sigil--danger">
+                      <Icon name="users" size={18} />
+                    </span>
+                    <div>
+                      <h2>{spectator ? 'Expeditions' : rivals.length === 1 ? 'Rival expedition' : 'Rival expeditions'}</h2>
+                      <p>Watch their progress, treasures and blocking monsters.</p>
+                    </div>
+                  </div>
+                  <div className="section-head__meta">
+                    <span className="stat-pill">
+                      <Icon name="users" size={14} /> {rivals.length} {rivals.length === 1 ? 'rival' : 'rivals'}
+                    </span>
+                  </div>
                 </div>
-              )}
-            </aside>
-          </>
-        )}
+                <div className={cn('rivals-grid', `rivals-grid-${Math.min(rivals.length, 3)}`)}>
+                  {rivals.map((p) => (
+                    <RivalPanel
+                      key={p.id}
+                      view={view}
+                      player={p}
+                      placeTarget={placeTargets.has(p.id)}
+                      placingMonsterName={placingMonsterName}
+                      onPlaceHere={() => handlePlaceAt(p.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {me !== undefined ? (
+              <section className="own-section" aria-label="Your expedition">
+                <OwnPanel view={view} me={me} onBattleClick={myTurn && pendingMine === null ? () => handleSetMode({ kind: 'battle' }) : undefined} />
+              </section>
+            ) : null}
+          </div>
+        </main>
       </div>
 
       <ActionDock

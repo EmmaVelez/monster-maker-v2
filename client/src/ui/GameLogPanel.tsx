@@ -1,18 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import type { GameView, LogEntry } from '@mm/game-core';
+import { Icon, type IconName } from './Icon';
 import { cn } from './gameLogic';
 
-const KIND_ICON: Record<LogEntry['kind'], string> = {
-  system: '•',
-  move: '🧭',
-  battle: '⚔',
-  monster: '👹',
-  treasure: '💰',
-  trap: '🪤',
-  heal: '✨',
-  discard: '🗑',
-  end: '🏁',
-  score: '🏆',
+const KIND_ICON: Record<LogEntry['kind'], IconName> = {
+  system: 'info',
+  move: 'compass',
+  battle: 'swords',
+  monster: 'skull',
+  treasure: 'chest',
+  trap: 'trap',
+  heal: 'heal',
+  discard: 'trash',
+  end: 'flag',
+  score: 'trophy',
 };
 
 /** Scrollable, chronological game log with turn separators. */
@@ -32,17 +33,19 @@ export function GameLogPanel({ view }: { view: GameView }) {
         const showTurn = entry.turn !== lastTurn;
         lastTurn = entry.turn;
         return (
-          <div key={entry.seq} className={cn('log-entry', `log-${entry.kind}`)}>
+          <Fragment key={entry.seq}>
             {showTurn && (
               <div className="log-turn-sep">
                 <span>Turn {entry.turn}</span>
               </div>
             )}
-            <span className="log-icon" aria-hidden="true">
-              {KIND_ICON[entry.kind] ?? '•'}
-            </span>
-            <span className="log-text">{entry.text}</span>
-          </div>
+            <div className={cn('log-entry', `log-${entry.kind}`)}>
+              <span className="log-icon" aria-hidden="true">
+                <Icon name={KIND_ICON[entry.kind] ?? 'info'} size={11} />
+              </span>
+              <span className="log-text">{entry.text}</span>
+            </div>
+          </Fragment>
         );
       })}
     </div>

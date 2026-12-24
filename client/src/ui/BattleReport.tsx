@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { DEFS, TREASURE } from '@mm/game-core';
 import type { GameEvent } from '@mm/game-core';
 import { CardArt, Die, Pill } from './CardArt';
+import { Icon } from './Icon';
 import { cn } from './gameLogic';
 import { useEscape } from './useEscape';
 
@@ -42,7 +43,9 @@ export function BattleReport({ event, actorName, actorMe, onClose }: BattleRepor
     >
       <div className={cn('battle-report', event.won ? 'is-win' : 'is-loss')}>
         <header className="battle-head">
-          <span className="battle-kicker">⚔ Battle</span>
+          <span className="battle-kicker">
+            <Icon name="swords" size={14} /> Battle
+          </span>
           <h2 className="battle-title">
             {actorName} <span className="battle-vs-word">vs</span> {monsterName}
           </h2>
@@ -135,11 +138,11 @@ export function BattleReport({ event, actorName, actorMe, onClose }: BattleRepor
         <div className={cn('battle-result', event.won ? 'is-win' : 'is-loss')} role="status">
           {event.won ? (
             <>
-              <span aria-hidden="true">🏆</span> VICTORY — {monsterName} is defeated!
+              <Icon name="trophy" size={19} /> Victory — {monsterName} is defeated!
             </>
           ) : (
             <>
-              <span aria-hidden="true">💥</span> DEFEAT — {monsterName} stays in the labyrinth.
+              <Icon name="bolt" size={19} /> Defeat — {monsterName} stays in the labyrinth.
             </>
           )}
         </div>
@@ -152,7 +155,7 @@ export function BattleReport({ event, actorName, actorMe, onClose }: BattleRepor
                 ? 'The Cleric is discarded.'
                 : 'No Character Cards were spent.'}
           </span>
-          <button type="button" className="btn btn-primary" onClick={onClose}>
+          <button type="button" className="btn btn--primary" onClick={onClose}>
             {actorMe ? 'Continue' : 'Close'}
           </button>
         </footer>

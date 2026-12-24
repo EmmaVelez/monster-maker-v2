@@ -2,6 +2,7 @@
 import type { GameView, ScoreRow } from '@mm/game-core';
 import { ART } from './art';
 import { Pill } from './CardArt';
+import { Icon } from './Icon';
 import { cn, playerById, rankScores, rewardLabel } from './gameLogic';
 
 export interface VictoryJudgmentProps {
@@ -12,13 +13,6 @@ export interface VictoryJudgmentProps {
   onRematch: () => void;
   onLeave: () => void;
   onDismiss: () => void;
-}
-
-function ordinal(rank: number): string {
-  if (rank === 1) return '🥇';
-  if (rank === 2) return '🥈';
-  if (rank === 3) return '🥉';
-  return `#${rank}`;
 }
 
 function ScoreCard({
@@ -44,16 +38,22 @@ function ScoreCard({
   return (
     <article className={cn('score-card', isWinner && 'is-winner', isMe && 'is-me')} aria-label={`${name}: ${row.total} gold`}>
       <header className="score-card-head">
-        <span className={cn('score-rank', rank === 1 && 'is-first')}>{ordinal(rank)}</span>
-        <span className="score-avatar" aria-hidden="true">
-          {player?.isBot === true ? '🤖' : '🧙'}
+        <span className={cn('score-rank', rank === 1 && 'is-first')} aria-label={`Rank ${rank}`}>
+          {rank === 1 ? <Icon name="trophy" size={16} /> : `#${rank}`}
+        </span>
+        <span className={cn('score-avatar', player?.isBot === true && 'is-bot')} aria-hidden="true">
+          {player?.isBot === true ? <Icon name="bot" size={16} /> : name.slice(0, 1).toUpperCase()}
         </span>
         <h3 className="score-name">
           {name}
           {isMe && <span className="score-you"> (you)</span>}
         </h3>
-        {player?.isBot === true && <Pill tone="violet">Bot</Pill>}
-        {isWinner && <Pill tone="gold">Winner</Pill>}
+        {player?.isBot === true && <Pill tone="violet">AI</Pill>}
+        {isWinner && (
+          <Pill tone="gold">
+            <Icon name="crown" size={11} /> Winner
+          </Pill>
+        )}
         {row.reachedChest ? (
           row.exitedSafe ? (
             <Pill tone="green">Returned safely</Pill>
@@ -140,11 +140,21 @@ function ScoreCard({
 
       <footer className="score-card-foot">
         <div className="score-stats">
-          <span>⚔ Defeated <b>{row.stats.monstersDefeated}</b></span>
-          <span>👹 Placed <b>{row.stats.monstersPlaced}</b></span>
-          <span>🧱 Labyrinth <b>{row.stats.labyrinthCards}</b></span>
-          <span>🪤 Traps <b>{row.stats.trapsDrawn}</b></span>
-          <span>🗑 Treasures discarded <b>{row.stats.treasuresDiscarded}</b></span>
+          <span>
+            <Icon name="swords" size={12} /> Defeated <b>{row.stats.monstersDefeated}</b>
+          </span>
+          <span>
+            <Icon name="skull" size={12} /> Placed <b>{row.stats.monstersPlaced}</b>
+          </span>
+          <span>
+            <Icon name="labyrinth" size={12} /> Labyrinth <b>{row.stats.labyrinthCards}</b>
+          </span>
+          <span>
+            <Icon name="trap" size={12} /> Traps <b>{row.stats.trapsDrawn}</b>
+          </span>
+          <span>
+            <Icon name="trash" size={12} /> Treasures discarded <b>{row.stats.treasuresDiscarded}</b>
+          </span>
         </div>
         {row.reachedChest && row.base === 0 && row.penalty > 0 && (
           <span className="score-floor-note">Penalty exceeded the treasure total — score floored at 0g before rewards.</span>
@@ -169,7 +179,12 @@ export function VictoryJudgment({ view, mode, isHost, connected, onRematch, onLe
     <div className="overlay victory-overlay" role="dialog" aria-modal="true" aria-label="Victory Judgment">
       <div className="victory-panel">
         <header className="victory-head">
-          <span className="victory-kicker">🏆 Victory Judgment</span>
+          <span className="victory-sigil" aria-hidden="true">
+            <Icon name="trophy" size={32} />
+          </span>
+          <span className="victory-kicker">
+            <Icon name="spark" size={14} /> Victory Judgment
+          </span>
           <h2 className="victory-headline">{headline}</h2>
           <p className="victory-sub">
             {winnerNames.length > 1 ? `${winnerNames.length}-way tie at ` : 'Winning score: '}
@@ -191,24 +206,24 @@ export function VictoryJudgment({ view, mode, isHost, connected, onRematch, onLe
 
         <footer className="victory-foot">
           <button type="button" className="btn" onClick={onDismiss}>
-            🔍 Review the table
+            <Icon name="eye" size={15} /> Review the table
           </button>
           {mode === 'local' ? (
             <>
               <button type="button" className="btn" onClick={onLeave}>
                 Change setup
               </button>
-              <button type="button" className="btn btn-primary btn-big" onClick={onRematch}>
-                🔁 Play again
+              <button type="button" className="btn btn--primary btn--large" onClick={onRematch}>
+                <Icon name="refresh" size={16} /> Play again
               </button>
             </>
           ) : isHost ? (
-            <button type="button" className="btn btn-primary btn-big" onClick={onRematch} disabled={!connected}>
-              🔁 Rematch — same table
+            <button type="button" className="btn btn--primary btn--large" onClick={onRematch} disabled={!connected}>
+              <Icon name="refresh" size={16} /> Rematch — same table
             </button>
           ) : (
             <>
-              <span className="victory-wait muted small">Waiting for the host to start a rematch…</span>
+              <span className="victory-wait">Waiting for the host to start a rematch…</span>
               <button type="button" className="btn" onClick={onLeave}>
                 Leave room
               </button>

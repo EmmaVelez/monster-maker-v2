@@ -2,12 +2,39 @@
 import type { FormEvent } from 'react';
 import type { RewardKey } from '@mm/game-core';
 import { useStore } from '../store';
-import { ART } from './art';
+import { artUrl } from './art';
 import { CardArt } from './CardArt';
+import { Icon } from './Icon';
 import { OptionsEditor } from './OptionsEditor';
 import { cn } from './gameLogic';
 
 const DEFAULT_NAMES = ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6'];
+
+const HERO_FAN = [
+  'ch-diane',
+  'tr-princess',
+  'mo-dullahan',
+  'ch-tamron',
+  'lab-40',
+  'tr-holy-grail',
+  'mo-dragon',
+  'treasure-room',
+];
+
+const GALLERY_CARDS = [
+  'ch-tamron',
+  'ch-lufia',
+  'mo-dullahan',
+  'lab-30',
+  'tr-princess',
+  'ch-gandawulf',
+  'mo-dragon',
+  'diversion',
+  'tr-mithril-armour',
+  'ch-aruru',
+  'mo-skeleton',
+  'tr-holy-grail',
+];
 
 /** Landing page: create/join an online room, set up pass & play, open the reference. */
 export function Landing({
@@ -33,6 +60,7 @@ export function Landing({
   const [rewardKeys, setRewardKeys] = useState<RewardKey[]>([]);
 
   const online = status === 'connected';
+  const connClass = online ? 'online' : status === 'connecting' ? 'connecting' : 'offline';
 
   const submitJoin = (e: FormEvent): void => {
     e.preventDefault();
@@ -50,56 +78,100 @@ export function Landing({
   };
 
   return (
-    <div className="landing">
-      <div className="landing-inner">
-        <header className="hero">
-          <div className="hero-copy">
-            <p className="hero-kicker">A labyrinth deck-building race · 2–6 adventurers</p>
-            <h1 className="hero-title">
-              Monster <span className="hero-title-gold">Maker</span>
-              <span className="hero-v2">v2</span>
-            </h1>
-            <p className="hero-tagline">
-              Race through the labyrinth, grab treasure and get back out — and watch for the monsters your rivals plant
-              in your path.
-            </p>
-            <div className="hero-actions">
-              <button type="button" className="btn btn-ghost" onClick={onOpenRules}>
-                📜 How to Play
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={onOpenReference}>
-                📖 Card Reference
-              </button>
-              <span className={cn('conn-chip', `conn-${status}`)}>
-                <span className="conn-dot" aria-hidden="true" />
-                {online ? 'Server online' : status === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
-              </span>
-            </div>
+    <div className="lobby landing-page">
+      <header className="landing-nav">
+        <div className="brand">
+          <span className="brand__sigil">
+            <Icon name="labyrinth" size={26} />
+          </span>
+          <div className="brand__text">
+            <span className="brand__name">Monster Maker</span>
+            <span className="brand__sub">Labyrinth Deck-Building Race</span>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            {ART.cover !== undefined && <img className="hero-cover" src={ART.cover} alt="" />}
-            <div className="hero-cover-fade" />
-            <div className="hero-fan">
-              <CardArt defId="ch-diane" size="lg" zoom={false} className="hero-fan-card hero-fan-1" />
-              <CardArt defId="tr-princess" size="lg" zoom={false} className="hero-fan-card hero-fan-2" />
-              <CardArt defId="mo-dullahan" size="lg" zoom={false} className="hero-fan-card hero-fan-3" />
-            </div>
-          </div>
-        </header>
+        </div>
+        <div className="landing-nav__right">
+          <span className="nav-link">
+            <Icon name="users" size={15} /> 2–6 adventurers
+          </span>
+          <button type="button" className="btn btn--small btn--ghost" onClick={onOpenRules} aria-label="How to play">
+            <Icon name="book" size={15} /> <span className="landing-nav__btn-label">How to play</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn--small btn--ghost"
+            onClick={onOpenReference}
+            aria-label="Card reference"
+          >
+            <Icon name="search" size={15} /> <span className="landing-nav__btn-label">Card reference</span>
+          </button>
+          <span className={`conn conn--${connClass}`}>
+            <span className="conn__dot" />
+            {online ? 'Server live' : status === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
+          </span>
+        </div>
+      </header>
 
-        <div className="landing-grid">
-          <section className="panel play-panel" aria-labelledby="online-title">
-            <h2 id="online-title" className="panel-title">
-              <span className="panel-icon">🌐</span> Play online
-            </h2>
-            <p className="panel-lead">
-              Create a private room and share the 4-letter code. Friends join from any browser — fill empty seats with
-              bots or let others watch as spectators.
-            </p>
+      <section className="landing-hero">
+        <div className="landing-hero__bg" aria-hidden="true" />
+        <div className="landing-hero__copy">
+          <span className="eyebrow">
+            <Icon name="compass" size={14} /> A labyrinth deck-building race
+          </span>
+          <h1>
+            Race the maze. <em>Claim the treasure.</em>
+          </h1>
+          <p className="landing-hero__lead">
+            Sneak through the labyrinth, grab treasure and get back out — and watch for the monsters
+            your rivals plant in your path. Build your hand, roll the dice and outwit everyone at the
+            table.
+          </p>
+          <div className="landing-hero__chips">
+            <span className="feature-chip">
+              <Icon name="wifi" size={14} /> Online rooms
+            </span>
+            <span className="feature-chip">
+              <Icon name="bot" size={14} /> AI companions
+            </span>
+            <span className="feature-chip">
+              <Icon name="cards" size={14} /> Pass &amp; play
+            </span>
+            <span className="feature-chip">
+              <Icon name="spark" size={14} /> 125 adventure + 25 treasure cards
+            </span>
+          </div>
+          <a className="btn btn--primary btn--large landing-hero__cta" href="#play">
+            Enter the labyrinth <Icon name="arrow" size={17} />
+          </a>
+        </div>
+        <div className="landing-hero__fan" aria-hidden="true">
+          <div className="fan-glow" />
+          {HERO_FAN.map((id, index) => {
+            const url = artUrl(id);
+            return (
+              <div key={id} className={`fan-card fan-card--${index}`}>
+                {url !== undefined && <img src={url} alt="" draggable={false} />}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <main id="play" className="landing-play">
+        <div className="play-grid">
+          <section className="panel play-panel play-panel--online" aria-labelledby="online-title">
+            <div className="panel__head">
+              <span className="panel__icon">
+                <Icon name="wifi" size={18} />
+              </span>
+              <div>
+                <h2 id="online-title">Play online</h2>
+                <p>Create a private room and invite friends with a four-letter code.</p>
+              </div>
+            </div>
+
             <label className="field">
-              <span className="field-label">Your name</span>
+              <span>Your name</span>
               <input
-                className="text-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Adventurer"
@@ -107,14 +179,17 @@ export function Landing({
                 autoComplete="nickname"
               />
             </label>
+
             <form onSubmit={submitCreate} className="create-row">
-              <button type="submit" className="btn btn-primary btn-big" disabled={!online}>
-                <span aria-hidden="true">🏰</span> Create a room
+              <button type="submit" className="btn btn--primary btn--wide btn--large" disabled={!online}>
+                <Icon name="plus" size={17} /> Create a room
               </button>
             </form>
+
             <div className="or-divider">
               <span>or join with a code</span>
             </div>
+
             <form onSubmit={submitJoin} className="join-row">
               <input
                 className="text-input code-input"
@@ -127,34 +202,46 @@ export function Landing({
                 autoComplete="off"
                 spellCheck={false}
               />
-              <button type="submit" className="btn btn-big" disabled={!online || joinCode.length !== 4}>
+              <button type="submit" className="btn" disabled={!online || joinCode.length !== 4}>
                 Join room
               </button>
             </form>
-            <p className="presence-line" aria-live="polite">
-              <span>👥 <b>{presence.online}</b> {presence.online === 1 ? 'adventurer' : 'adventurers'} online</span>
-              <span className="presence-sep">·</span>
-              <span>⚔ <b>{presence.games}</b> {presence.games === 1 ? 'game' : 'games'} in progress</span>
+
+            {!online && (
+              <p className="panel__hint panel__hint--warn">
+                The game server is not connected yet. Pass &amp; play works offline.
+              </p>
+            )}
+            <p className="panel__hint">
+              Empty seats can be filled with AI companions once you are in the room.
             </p>
           </section>
 
-          <section className="panel hotseat-panel" aria-labelledby="hotseat-title">
-            <h2 id="hotseat-title" className="panel-title">
-              <span className="panel-icon">🎲</span> Pass &amp; Play
-            </h2>
-            <p className="panel-lead">
-              No room or server needed — everyone shares this screen. Hands stay secret: the device asks each player to
-              confirm before revealing their cards.
-            </p>
+          <section className="panel play-panel hotseat-panel" aria-labelledby="hotseat-title">
+            <div className="panel__head">
+              <span className="panel__icon">
+                <Icon name="cards" size={18} />
+              </span>
+              <div>
+                <h2 id="hotseat-title">Pass &amp; play</h2>
+                <p>One device, two to six adventurers. Hands stay hidden between turns.</p>
+              </div>
+            </div>
+
             {!hotseatOpen ? (
-              <button type="button" className="btn btn-big btn-block" onClick={() => setHotseatOpen(true)}>
-                Set up pass &amp; play <span aria-hidden="true">▸</span>
-              </button>
+              <>
+                <button type="button" className="btn btn--wide btn--large" onClick={() => setHotseatOpen(true)}>
+                  <Icon name="cards" size={17} /> Set up pass &amp; play
+                </button>
+                <p className="panel__hint">
+                  No account or server needed — the full rules engine runs right in your browser.
+                </p>
+              </>
             ) : (
               <div className="hotseat-setup">
-                <div className="hotseat-count" role="group" aria-label="Number of players">
+                <div className="hotseat-count">
                   <span className="field-label">Adventurers</span>
-                  <div className="segmented">
+                  <div className="segmented" role="group" aria-label="Number of players">
                     {[2, 3, 4, 5, 6].map((n) => (
                       <button
                         key={n}
@@ -170,10 +257,9 @@ export function Landing({
                 </div>
                 <div className="hotseat-names">
                   {Array.from({ length: count }, (_, i) => (
-                    <label key={i} className="field field-inline">
-                      <span className="field-label">Player {i + 1}</span>
+                    <label key={i} className="field">
+                      <span>Player {i + 1}</span>
                       <input
-                        className="text-input"
                         value={names[i] ?? ''}
                         onChange={(e) => setNameAt(i, e.target.value)}
                         maxLength={20}
@@ -190,8 +276,8 @@ export function Landing({
                   }}
                 />
                 <div className="btn-row">
-                  <button type="button" className="btn btn-primary btn-big" onClick={startLocal}>
-                    Start pass &amp; play <span aria-hidden="true">▸</span>
+                  <button type="button" className="btn btn--primary btn--large" onClick={startLocal}>
+                    Start pass &amp; play <Icon name="arrow" size={16} />
                   </button>
                   <button type="button" className="btn" onClick={() => setHotseatOpen(false)}>
                     Cancel
@@ -200,14 +286,100 @@ export function Landing({
               </div>
             )}
           </section>
+
+          <section className="panel play-panel play-panel--tables" aria-labelledby="tables-title">
+            <div className="panel__head">
+              <span className="panel__icon">
+                <Icon name="users" size={18} />
+              </span>
+              <div>
+                <h2 id="tables-title">The labyrinth awaits</h2>
+                <p>See who is online right now, or browse the cards before you play.</p>
+              </div>
+            </div>
+
+            <div className="presence-box">
+              <Icon name="labyrinth" size={26} />
+              <strong>
+                {presence.online} {presence.online === 1 ? 'adventurer' : 'adventurers'} online
+              </strong>
+              <span>
+                {presence.games} {presence.games === 1 ? 'game' : 'games'} in progress · share a room code
+                to invite friends.
+              </span>
+            </div>
+
+            <div className="quick-links">
+              <button type="button" className="btn btn--ghost btn--wide quick-link" onClick={onOpenReference}>
+                <Icon name="search" size={17} />
+                <span className="quick-link__body">
+                  <b>Card reference</b>
+                  <small>Search all 125 adventure and 25 treasure cards.</small>
+                </span>
+              </button>
+              <button type="button" className="btn btn--ghost btn--wide quick-link" onClick={onOpenRules}>
+                <Icon name="book" size={17} />
+                <span className="quick-link__body">
+                  <b>How to play</b>
+                  <small>Turn actions, battles, traps and Victory Judgment.</small>
+                </span>
+              </button>
+            </div>
+          </section>
         </div>
 
-        <footer className="landing-footer">
-          <span>Monster Maker v2 — an unofficial fan implementation of the Monster Maker 30th Anniversary Remake Edition.</span>
-          <span className="landing-footer-sep">·</span>
-          <span>Card art from the Tabletop Simulator workshop mod.</span>
-        </footer>
-      </div>
+        <section className="how-strip">
+          <div className="how-step">
+            <span className="how-step__num">I</span>
+            <div>
+              <strong>Delve the labyrinth</strong>
+              <p>Play Labyrinth Cards to advance toward the treasure chest — 100 away in a standard game.</p>
+            </div>
+          </div>
+          <div className="how-step">
+            <span className="how-step__num">II</span>
+            <div>
+              <strong>Dodge monsters and rivals</strong>
+              <p>Rivals plant Monster Cards in your path. Fight them with dice, slip past with a Diversion, or lose a turn.</p>
+            </div>
+          </div>
+          <div className="how-step">
+            <span className="how-step__num">III</span>
+            <div>
+              <strong>Grab treasure and escape</strong>
+              <p>At the chest flip your tile and walk back out. The most gold after the Victory Judgment wins.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="lobby-gallery">
+          <div className="lobby-gallery__head">
+            <span className="eyebrow">30th Anniversary Remake Edition</span>
+            <h2>Adventurers, monsters and glittering hoards</h2>
+            <p>
+              Thirty named characters, twenty monsters from Giant Rat to Dragon, fifty Labyrinth Cards and
+              twenty-five unique Treasure Cards — every card in the box with real scanned art and English
+              rules text.
+            </p>
+          </div>
+          <div className="gallery-row">
+            {GALLERY_CARDS.map((id) => (
+              <div className="gallery-card" key={id}>
+                <CardArt defId={id} size="ref" zoom={false} />
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <footer className="landing-footer">
+        <span>
+          <strong>Monster Maker v2</strong> — an unofficial fan implementation of the Monster Maker 30th
+          Anniversary Remake Edition.
+        </span>
+        <span>Card art from the Tabletop Simulator workshop mod. Not affiliated with Sho Project / Epoch.</span>
+      </footer>
     </div>
   );
 }
+

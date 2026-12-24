@@ -1,4 +1,5 @@
 ﻿import { ART } from './art';
+import { Icon } from './Icon';
 import { useEscape } from './useEscape';
 
 /** Complete rules summary + rulings, available from the landing page, lobby and table. */
@@ -6,7 +7,7 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
   useEscape(onClose);
   return (
     <div
-      className="modal-backdrop"
+      className="overlay modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-label="How to play Monster Maker"
@@ -15,15 +16,24 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
       }}
     >
       <div className="modal rules-modal">
-        <header className="rules-head">
-          <h2>📜 How to Play</h2>
-          <button type="button" className="btn modal-close" onClick={onClose} aria-label="Close rules">
-            ✕
+        <header className="rules-modal__head">
+          <div>
+            <span className="eyebrow">
+              <Icon name="book" size={13} /> Rulebook · quick reference
+            </span>
+            <h2>
+              <Icon name="book" size={22} /> How to Play
+            </h2>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close rules">
+            <Icon name="x" size={18} />
           </button>
         </header>
-        <div className="rules-body">
+        <div className="rules-modal__body">
           <section>
-            <h3>The goal</h3>
+            <h3>
+              <Icon name="compass" size={16} /> The goal
+            </h3>
             <p>
               You lead adventurers into a labyrinth, reach the treasure chest, and carry treasure back to the surface.
               The player with the most gold after the <b>Victory Judgment</b> wins. 2–6 players; a game takes about
@@ -36,7 +46,9 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>Your turn — one action, then refresh</h3>
+            <h3>
+              <Icon name="refresh" size={16} /> Your turn — one action, then refresh
+            </h3>
             <p>On your turn choose exactly <b>one</b> of these four actions:</p>
             <ol className="rules-list">
               <li>
@@ -62,8 +74,10 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>Moving through the labyrinth</h3>
-            <ul className="rules-list">
+            <h3>
+              <Icon name="labyrinth" size={16} /> Moving through the labyrinth
+            </h3>
+            <ul>
               <li>
                 <b>Entering:</b> add Labyrinth Card distances together. When the total reaches the chest distance, flip
                 your Enter/Exit tile to <b>Exit</b> and draw one Treasure Card. Any distance past the chest still counts
@@ -88,8 +102,10 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>Placing monsters</h3>
-            <ul className="rules-list">
+            <h3>
+              <Icon name="skull" size={16} /> Placing monsters
+            </h3>
+            <ul>
               <li>A Monster Card goes into any <b>other</b> player's labyrinth who has already played a Labyrinth Card.</li>
               <li>Only one monster can be in a labyrinth at a time.</li>
               <li>You cannot place a monster on yourself, or on a player who is already returning or has exited.</li>
@@ -98,8 +114,10 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>Battles &amp; dice</h3>
-            <ul className="rules-list">
+            <h3>
+              <Icon name="swords" size={16} /> Battles &amp; dice
+            </h3>
+            <ul>
               <li>
                 Choose any number of Character Cards from your hand. Each shows <b>xD+y</b>: roll x dice and add y. The
                 total of all selected characters is your battle value.
@@ -135,8 +153,10 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>Treasure cards</h3>
-            <ul className="rules-list">
+            <h3>
+              <Icon name="chest" size={16} /> Treasure cards
+            </h3>
+            <ul>
               <li>You may keep at most <b>2</b> Treasure Cards, face down in front of you. You may look at your own at any time.</li>
               <li>
                 <b>OPEN</b> treasures are revealed to everyone when drawn and can <b>never</b> be discarded. If both of
@@ -155,7 +175,9 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>Traps</h3>
+            <h3>
+              <Icon name="trap" size={16} /> Traps
+            </h3>
             <p>
               Traps are only resolved when you draw them while <b>refreshing your hand</b>. Without a Thief, keep only
               one card from your whole hand and discard everything else (including the Trap). If you hold a{' '}
@@ -166,8 +188,10 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>End phase &amp; game end</h3>
-            <ul className="rules-list">
+            <h3>
+              <Icon name="flag" size={16} /> End phase &amp; game end
+            </h3>
+            <ul>
               <li>
                 The first player to return safely receives the <b>Exit Bonus tile (+100g)</b> and starts the{' '}
                 <b>End Phase</b>. From then on, nobody refreshes their hand after acting.
@@ -178,12 +202,14 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>Victory Judgment</h3>
+            <h3>
+              <Icon name="trophy" size={16} /> Victory Judgment
+            </h3>
             <p>
               Only players who reached the treasure chest score. Add the values of your treasures and the Exit Bonus
               (+100g if you were first out). Then apply the distance penalty:
             </p>
-            <ul className="rules-list">
+            <ul>
               <li>
                 <b>Overshoot:</b> exit distance greater than your return target → subtract <b>2g per excess point</b>.
               </li>
@@ -200,8 +226,10 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>Optional rules</h3>
-            <ul className="rules-list">
+            <h3>
+              <Icon name="spark" size={16} /> Optional rules
+            </h3>
+            <ul>
               <li>
                 <b>Short game:</b> with 2–4 players, reach the chest at 80 instead of 100 (5 players already use 80 and
                 6 players use 70).
@@ -215,8 +243,10 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3>Rulings used in this implementation</h3>
-            <ul className="rules-list">
+            <h3>
+              <Icon name="scroll" size={16} /> Rulings used in this implementation
+            </h3>
+            <ul>
               <li>
                 “+10 / +20 to your return distance” on heavy treasures <b>increases the distance you must walk back</b>
                 (the rulebook's Moon example above only works this way).
@@ -236,7 +266,9 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
 
           {(ART.helpTurn !== undefined || ART.helpEndgame !== undefined) && (
             <section>
-              <h3>Reference cards from the box</h3>
+              <h3>
+                <Icon name="cards" size={16} /> Reference cards from the box
+              </h3>
               <div className="rules-help-cards">
                 {ART.helpTurn !== undefined && (
                   <figure>
@@ -259,6 +291,11 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
             project; card art is taken from the Tabletop Simulator workshop mod “[ENG] Monster Maker 30th Anniversary
             Remake Edition”.
           </p>
+        </div>
+        <div className="rules-modal__foot">
+          <button type="button" className="btn btn--primary" onClick={onClose}>
+            Back to the game <Icon name="arrow" size={15} />
+          </button>
         </div>
       </div>
     </div>

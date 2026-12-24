@@ -1,6 +1,7 @@
 ﻿import { DEFS, TREASURE } from '@mm/game-core';
 import type { GameView, PlayerView } from '@mm/game-core';
 import { CardArt, CardBack, Pill } from './CardArt';
+import { Icon } from './Icon';
 import { ProgressTrack } from './ProgressTrack';
 import { cn } from './gameLogic';
 
@@ -11,7 +12,7 @@ function labyrinthSum(player: PlayerView): number {
 /** The Labyrinth / Diversion / Small Treasure Room cards played in front of a player. */
 export function LabyrinthStrip({ player, variant }: { player: PlayerView; variant: 'rival' | 'own' }) {
   if (player.labyrinth.length === 0) {
-    return <div className="lab-empty muted small">No Labyrinth Cards played yet</div>;
+    return <div className="lab-empty">No Labyrinth Cards played yet</div>;
   }
   const sum = labyrinthSum(player);
   return (
@@ -25,7 +26,13 @@ export function LabyrinthStrip({ player, variant }: { player: PlayerView; varian
             defId={c.defId}
             size={variant === 'own' ? 'sm' : 'xs'}
             className={cn('lab-card', special && 'lab-card-special')}
-            badge={d?.kind === 'diversion' ? '↪' : d?.kind === 'treasureRoom' ? '🎁' : undefined}
+            badge={
+              d?.kind === 'diversion' ? (
+                <Icon name="refresh" size={10} />
+              ) : d?.kind === 'treasureRoom' ? (
+                <Icon name="chest" size={10} />
+              ) : undefined
+            }
           />
         );
       })}
@@ -63,8 +70,14 @@ export function MonsterSlot({
       <div className="monster-info">
         <span className="monster-name">{md.name}</span>
         <span className="monster-meta">
-          <Pill tone="red">⚔ {md.power}</Pill>
-          {md.undead && <Pill tone="violet">Undead</Pill>}
+          <Pill tone="red">
+            <Icon name="swords" size={11} /> {md.power}
+          </Pill>
+          {md.undead && (
+            <Pill tone="violet">
+              <Icon name="skull" size={11} /> Undead
+            </Pill>
+          )}
         </span>
         {player.placedByName !== undefined && <span className="monster-by">placed by {player.placedByName}</span>}
         {variant === 'own' && <span className="monster-block">Blocks your labyrinth</span>}
@@ -103,7 +116,7 @@ export function TreasuresOwn({ player }: { player: PlayerView }) {
         if (t === undefined) {
           return (
             <div key={`slot-${i}`} className="treasure-slot treasure-slot-empty">
-              <span className="muted small">Empty slot</span>
+              <span>Empty slot</span>
             </div>
           );
         }
@@ -129,7 +142,7 @@ export function TreasuresOwn({ player }: { player: PlayerView }) {
       })}
       {player.returnMod > 0 && (
         <p className="treasure-note">
-          ⚖ Heavy haul: you must walk <b>+{player.returnMod}</b> further to exit.
+          <Icon name="shield" size={12} /> Heavy haul: you must walk <b>+{player.returnMod}</b> further to exit.
         </p>
       )}
     </div>
@@ -162,15 +175,16 @@ export function RivalPanel({ view, player, placeTarget, placingMonsterName, onPl
       data-player={player.id}
     >
       <header className="rival-head">
-        <span className="rival-avatar" aria-hidden="true">
-          {player.isBot ? '🤖' : '🧙'}
+        <span className={cn('rival-avatar', player.isBot && 'is-bot')} aria-hidden="true">
+          {player.isBot ? <Icon name="bot" size={16} /> : player.name.slice(0, 1).toUpperCase()}
         </span>
         <h3 className="rival-name">{player.name}</h3>
-        {player.isBot && <Pill tone="violet">Bot</Pill>}
-        {isActive && <span className="turn-chip">Acting…</span>}
-        {isDeciding && <span className="turn-chip">Deciding…</span>}
+        {player.isBot && <span className="tag">AI</span>}
+        {isActive && <span className="tag tag--active">Acting</span>}
+        {isDeciding && <span className="tag tag--active">Deciding</span>}
+        {player.exited && <span className="tag tag--gold">Returned</span>}
         <span className="rival-hand" title="Cards in hand">
-          🎴 {player.handCount}
+          <Icon name="cards" size={12} /> {player.handCount}
         </span>
       </header>
       <ProgressTrack player={player} threshold={view.threshold} compact />
@@ -186,8 +200,8 @@ export function RivalPanel({ view, player, placeTarget, placingMonsterName, onPl
       </div>
       {player.monster !== null && <MonsterSlot player={player} variant="rival" />}
       {placeTarget && onPlaceHere !== undefined && (
-        <button type="button" className="btn btn-primary place-here-btn" onClick={onPlaceHere}>
-          👹 Place {placingMonsterName ?? 'monster'} here
+        <button type="button" className="btn btn--primary place-here-btn" onClick={onPlaceHere}>
+          <Icon name="skull" size={15} /> Place {placingMonsterName ?? 'monster'} here
         </button>
       )}
     </section>
@@ -210,15 +224,23 @@ export function OwnPanel({
     <section className={cn('panel own-panel', isActive && 'is-active', me.exited && 'is-exited', me.monster !== null && 'is-blocked')} aria-label="Your expedition">
       <header className="own-head">
         <span className="own-avatar" aria-hidden="true">
-          🧭
+          <Icon name="compass" size={19} />
         </span>
         <h2 className="own-name">Your expedition</h2>
-        {isActive && <span className="turn-chip">Your turn</span>}
-        {view.pending?.playerId === me.id && <span className="turn-chip turn-chip-prompt">Resolve the prompt</span>}
-        {me.exitBonus && <Pill tone="gold">🏆 Exit Bonus +100g</Pill>}
-        {me.exited && <Pill tone="green">Returned safely</Pill>}
+        {isActive && <span className="tag tag--active">Your turn</span>}
+        {view.pending?.playerId === me.id && <span className="tag tag--active">Resolve the prompt</span>}
+        {me.exitBonus && (
+          <Pill tone="gold">
+            <Icon name="trophy" size={11} /> Exit Bonus +100g
+          </Pill>
+        )}
+        {me.exited && (
+          <Pill tone="green">
+            <Icon name="check" size={11} /> Returned safely
+          </Pill>
+        )}
         <span className="own-hand-count" title="Cards in hand">
-          🎴 {me.handCount} in hand
+          <Icon name="cards" size={12} /> {me.handCount} in hand
         </span>
       </header>
       <ProgressTrack player={me} threshold={view.threshold} />
@@ -241,13 +263,13 @@ export function OwnPanel({
             <div className="own-monster-wrap">
               <MonsterSlot player={me} variant="own" onClick={onBattleClick} />
               {onBattleClick !== undefined && !me.exited && view.phase === 'playing' && (
-                <button type="button" className="btn btn-danger own-battle-btn" onClick={onBattleClick}>
-                  ⚔ Battle {md.name}
+                <button type="button" className="btn btn--danger own-battle-btn" onClick={onBattleClick}>
+                  <Icon name="swords" size={15} /> Battle {md.name}
                 </button>
               )}
             </div>
           ) : (
-            <div className="own-monster-empty muted small">
+            <div className="own-monster-empty">
               {me.exited ? 'You are safely back on the surface.' : 'No monster is blocking your path.'}
             </div>
           )}
@@ -262,19 +284,19 @@ export function OwnPanel({
       </div>
       <footer className="own-stats">
         <span>
-          Defeated <b>{me.stats.monstersDefeated}</b>
+          <Icon name="swords" size={12} /> Defeated <b>{me.stats.monstersDefeated}</b>
         </span>
         <span>
-          Placed <b>{me.stats.monstersPlaced}</b>
+          <Icon name="skull" size={12} /> Placed <b>{me.stats.monstersPlaced}</b>
         </span>
         <span>
-          Labyrinth cards <b>{me.stats.labyrinthCards}</b>
+          <Icon name="labyrinth" size={12} /> Labyrinth cards <b>{me.stats.labyrinthCards}</b>
         </span>
         <span>
-          Traps drawn <b>{me.stats.trapsDrawn}</b>
+          <Icon name="trap" size={12} /> Traps drawn <b>{me.stats.trapsDrawn}</b>
         </span>
         <span>
-          Treasures discarded <b>{me.stats.treasuresDiscarded}</b>
+          <Icon name="trash" size={12} /> Treasures discarded <b>{me.stats.treasuresDiscarded}</b>
         </span>
       </footer>
     </section>

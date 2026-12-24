@@ -3,6 +3,7 @@ import { DEFS, TREASURE } from '@mm/game-core';
 import type { Action, CardInstance, GameView, PlayerView } from '@mm/game-core';
 import { useStore } from '../store';
 import { CardArt, Pill } from './CardArt';
+import { Icon } from './Icon';
 import {
   battleForecast,
   battleSelectable,
@@ -90,7 +91,7 @@ function selectedHasCleric(me: PlayerView, selected: readonly string[]): boolean
   });
 }
 
-/** Bottom action dock: your hand, contextual controls, battle forecast, discard selection. */
+/** Bottom action dock: status bar, contextual controls, and your hand. */
 export function ActionDock({ view, mode, selected, onCardClick, onSetMode, onCancel, onAction, onShowResults }: ActionDockProps) {
   const toast = useStore((s) => s.toast);
   const me = myPlayer(view);
@@ -109,13 +110,15 @@ export function ActionDock({ view, mode, selected, onCardClick, onSetMode, onCan
     controls = (
       <div className="controls controls-finished">
         <div className="controls-head">
-          <span className="controls-title">🏆 Game over</span>
+          <span className="controls-title">
+            <Icon name="trophy" size={15} /> Game over
+          </span>
           <span className="controls-sub">Victory Judgment is complete</span>
         </div>
-        <p className="controls-hint">Review the final table, or open the Victory Judgment to see every scoring breakdown.</p>
+        <p className="controls-hint">Review the final table, or reopen the Victory Judgment to see every scoring breakdown.</p>
         <div className="controls-buttons">
-          <button type="button" className="btn btn-primary btn-big" onClick={onShowResults}>
-            Show Victory Judgment
+          <button type="button" className="btn btn--primary" onClick={onShowResults}>
+            <Icon name="trophy" size={15} /> Show Victory Judgment
           </button>
         </div>
       </div>
@@ -123,12 +126,16 @@ export function ActionDock({ view, mode, selected, onCardClick, onSetMode, onCan
   } else if (spectator) {
     controls = (
       <div className="controls controls-waiting">
-        <div className="controls-head">
-          <span className="controls-title">👁 Spectating</span>
+        <div>
+          <div className="controls-head">
+            <span className="controls-title">
+              <Icon name="eye" size={15} /> Spectating
+            </span>
+          </div>
+          <p className="controls-hint">
+            {actor !== undefined ? `Watching ${actor.name}'s turn. Hands stay hidden - you see every card as it is played.` : 'You are watching this game.'}
+          </p>
         </div>
-        <p className="controls-hint">
-          {actor !== undefined ? `Watching ${actor.name}'s turn. Hands stay hidden — you see every card as it is played.` : 'You are watching this game.'}
-        </p>
       </div>
     );
   } else if (me === undefined) {
@@ -136,10 +143,14 @@ export function ActionDock({ view, mode, selected, onCardClick, onSetMode, onCan
   } else if (pendingMine !== null) {
     controls = (
       <div className="controls controls-waiting">
-        <div className="controls-head">
-          <span className="controls-title">⏳ Your decision</span>
+        <div>
+          <div className="controls-head">
+            <span className="controls-title">
+              <Icon name="alert" size={15} /> Your decision
+            </span>
+          </div>
+          <p className="controls-hint">Resolve the prompt above to continue your turn.</p>
         </div>
-        <p className="controls-hint">Resolve the prompt above to continue your turn.</p>
       </div>
     );
   } else if (!myTurn) {
@@ -155,10 +166,10 @@ export function ActionDock({ view, mode, selected, onCardClick, onSetMode, onCan
           <div className="controls-head">
             <span className="controls-title">
               {view.pending !== null
-                ? `${actor?.name ?? 'Another player'} is deciding…`
+                ? `${actor?.name ?? 'Another player'} is deciding.`
                 : waitingIsBot
-                  ? `${actor?.name ?? 'A bot'} is thinking…`
-                  : `Waiting for ${actor?.name ?? 'the next player'}…`}
+                  ? `${actor?.name ?? 'A bot'} is thinking.`
+                  : `Waiting for ${actor?.name ?? 'the next player'}.`}
             </span>
           </div>
           <p className="controls-hint">
@@ -179,49 +190,130 @@ export function ActionDock({ view, mode, selected, onCardClick, onSetMode, onCan
     controls = <IdleControls view={view} me={me} onSetMode={onSetMode} toast={toast} />;
   }
 
+  const dockEyebrow = spectator ? (
+    <>
+      <Icon name="eye" size={13} /> Spectator
+    </>
+  ) : view.phase === 'finished' ? (
+    <>
+      <Icon name="trophy" size={13} /> Game over
+    </>
+  ) : myTurn ? (
+    <>
+      <Icon name="spark" size={13} /> Your turn
+    </>
+  ) : (
+    <>
+      <Icon name="users" size={13} /> {actor?.name ?? 'Waiting'}
+    </>
+  );
+
+  const dockPhase =
+    view.phase === 'finished'
+      ? 'Victory Judgment'
+      : spectator
+        ? 'Watching the expedition'
+        : mode.kind === 'battle'
+          ? 'Choose fighters'
+          : mode.kind === 'place'
+            ? 'Place a monster'
+            : mode.kind === 'discard'
+              ? 'Choose cards to discard'
+              : myTurn
+                ? 'Choose your action'
+                : `${actor?.name ?? 'Player'} is taking a turn`;
+
+  const handHint = spectator
+    ? 'Hands stay hidden — you see every card as it is played.'
+    : me?.exited
+      ? 'You have returned safely — sit back and watch the others.'
+      : mode.kind === 'battle'
+        ? 'Select Character Cards (or a Cleric against Undead) to roll into battle.'
+        : mode.kind === 'discard'
+          ? 'Click cards in your hand to mark them for discard.'
+          : mode.kind === 'place'
+            ? 'Choose a rival expedition to block.'
+            : myTurn
+              ? 'Click a Labyrinth Card to move, a monster to place, or use the actions in the dock.'
+              : 'You can chat, hover cards to zoom, or browse the Card Reference while you wait.';
+
   return (
-    <footer className={cn('dock', `dock-mode-${mode.kind}`)} aria-label="Your hand and actions">
-      <div className="dock-hand">
-        <div className="dock-hand-head">
-          <span className="dock-title">{spectator ? 'Spectator' : 'Your hand'}</span>
-          {me !== undefined && <span className="dock-hand-count">{me.handCount} cards</span>}
-          {mode.kind === 'battle' && <span className="dock-mode-chip dock-mode-battle">⚔ Select fighters</span>}
-          {mode.kind === 'discard' && <span className="dock-mode-chip dock-mode-discard">🗑 Select cards to discard</span>}
-          {mode.kind === 'place' && <span className="dock-mode-chip dock-mode-place">👹 Choose a target</span>}
-        </div>
-        {spectator ? (
-          <div className="dock-spectator">
-            <span aria-hidden="true">👁</span> You are spectating this game — all hands are hidden.
+    <footer className={cn('dock', `dock-mode-${mode.kind}`, myTurn && 'dock--active')} aria-label="Your hand and actions">
+      <div className="dock__inner">
+        <div className="dock__bar">
+          <div className="dock__status">
+            <span className="dock__eyebrow">{dockEyebrow}</span>
+            <strong className="dock__phase">{dockPhase}</strong>
           </div>
-        ) : me !== undefined ? (
-          <div className={cn('hand-row', `hand-row-${mode.kind}`)} role="group" aria-label="Your hand">
-            {me.hand.map((card) => {
-              const state = handCardState(view, me, card, mode, selected, myTurn);
-              const info = cardInfo(card.defId);
-              const locked = !myTurn || pendingMine !== null;
-              return (
-                <CardArt
-                  key={card.uid}
-                  defId={card.defId}
-                  size="hand"
-                  uid={card.uid}
-                  className={cn('hand-card', locked && 'is-locked', state.selectable && mode.kind === 'idle' && 'is-playable')}
-                  selected={state.selected}
-                  dimmed={state.dimmed}
-                  glow={state.glow}
-                  badge={state.badge}
-                  title={`${info?.name ?? card.defId} — ${info?.stat ?? ''}`}
-                  onClick={() => onCardClick(card)}
-                />
-              );
-            })}
-            {me.hand.length === 0 && (
-              <div className="hand-empty muted">{me.exited ? 'You have returned to the surface — no more actions.' : 'No cards in hand.'}</div>
+          <div className="dock__controls">{controls}</div>
+        </div>
+
+        <div className="dock__hand">
+          <div className="dock__hand-head">
+            <h2>
+              {spectator ? (
+                <>
+                  <Icon name="eye" size={14} /> Spectator
+                </>
+              ) : (
+                <>
+                  <Icon name="hand" size={14} /> Your hand
+                  <span className="count-badge">{me?.handCount ?? 0}</span>
+                </>
+              )}
+            </h2>
+            {!spectator && <p>{handHint}</p>}
+            {mode.kind === 'battle' && (
+              <span className="dock-mode-chip dock-mode-battle">
+                <Icon name="swords" size={11} /> Select fighters
+              </span>
+            )}
+            {mode.kind === 'discard' && (
+              <span className="dock-mode-chip dock-mode-discard">
+                <Icon name="trash" size={11} /> Select cards to discard
+              </span>
+            )}
+            {mode.kind === 'place' && (
+              <span className="dock-mode-chip dock-mode-place">
+                <Icon name="target" size={11} /> Choose a target
+              </span>
             )}
           </div>
-        ) : null}
+          {spectator ? (
+            <div className="hand hand--spectator">
+              <p>
+                <Icon name="eye" size={16} /> You are spectating this game - all hands are hidden.
+              </p>
+            </div>
+          ) : me !== undefined ? (
+            <div className={cn('hand-row', `hand-row-${mode.kind}`)} role="group" aria-label="Your hand">
+              {me.hand.map((card) => {
+                const state = handCardState(view, me, card, mode, selected, myTurn);
+                const info = cardInfo(card.defId);
+                const locked = !myTurn || pendingMine !== null;
+                return (
+                  <CardArt
+                    key={card.uid}
+                    defId={card.defId}
+                    size="hand"
+                    uid={card.uid}
+                    className={cn('hand-card', locked && 'is-locked', state.selectable && mode.kind === 'idle' && 'is-playable')}
+                    selected={state.selected}
+                    dimmed={state.dimmed}
+                    glow={state.glow}
+                    badge={state.badge}
+                    title={`${info?.name ?? card.defId} - ${info?.stat ?? ''}`}
+                    onClick={() => onCardClick(card)}
+                  />
+                );
+              })}
+              {me.hand.length === 0 && (
+                <div className="hand-empty muted">{me.exited ? 'You have returned to the surface - no more actions.' : 'No cards in hand.'}</div>
+              )}
+            </div>
+          ) : null}
+        </div>
       </div>
-      <div className="dock-controls">{controls}</div>
     </footer>
   );
 }
@@ -249,50 +341,52 @@ function IdleControls({
   const placeClick = (): void => {
     if (monsters.length === 0) return;
     if (targets.length === 0) {
-      toast('No rival can receive a monster right now — they need a Labyrinth Card, no monster, and must not be returning.', 'info');
+      toast('No rival can receive a monster right now - they need a Labyrinth Card, no monster, and must not be returning.', 'info');
       return;
     }
     if (monsters.length === 1) {
       onSetMode({ kind: 'place', cardUid: monsters[0]!.uid });
     } else {
-      toast('You hold several Monster Cards — click the one you want to place in your hand.', 'info');
+      toast('You hold several Monster Cards - click the one you want to place in your hand.', 'info');
     }
   };
 
   return (
     <div className="controls controls-idle">
       <div className="controls-head">
-        <span className="controls-title">Your move</span>
+        <span className="controls-title">
+          <Icon name="spark" size={15} /> Your move
+        </span>
         <span className="controls-sub">One action, then refresh to 5</span>
       </div>
       <p className="controls-hint">
         {me.exited
-          ? 'You have returned safely — sit back and watch the others.'
+          ? 'You have returned safely - sit back and watch the others.'
           : blocked && md !== undefined
-            ? `${md.name} blocks your labyrinth — play a Diversion, battle it, or discard.`
-            : 'Click a Labyrinth Card in your hand to move — or choose another action below.'}
+            ? `${md.name} blocks your labyrinth - play a Diversion, battle it, or discard.`
+            : 'Click a Labyrinth Card in your hand to move - or choose another action below.'}
       </p>
       <div className="controls-buttons">
         <button
           type="button"
-          className="btn btn-danger"
+          className="btn btn--danger"
           onClick={() => onSetMode({ kind: 'battle' })}
           disabled={!blocked || me.exited}
           title={blocked ? `Battle ${md?.name ?? 'the monster'}` : 'No monster is blocking your labyrinth'}
         >
-          ⚔ Battle {md?.name ?? ''}
+          <Icon name="swords" size={15} /> Battle {md?.name ?? ''}
         </button>
         <button
           type="button"
           className="btn"
           onClick={placeClick}
           disabled={monsters.length === 0 || targets.length === 0 || me.exited}
-          title={monsters.length === 0 ? 'No Monster Cards in hand' : targets.length === 0 ? 'No legal target right now' : 'Place a monster in a rival’s labyrinth'}
+          title={monsters.length === 0 ? 'No Monster Cards in hand' : targets.length === 0 ? 'No legal target right now' : 'Place a monster in a rival\'s labyrinth'}
         >
-          👹 Place {monsters.length > 0 && targets.length > 0 ? `${DEFS[monsters[0]!.defId]?.name ?? 'monster'}${monsters.length > 1 ? ` +${monsters.length - 1}` : ''}` : 'monster'}
+          <Icon name="skull" size={15} /> Place {monsters.length > 0 && targets.length > 0 ? `${DEFS[monsters[0]!.defId]?.name ?? 'monster'}${monsters.length > 1 ? ` +${monsters.length - 1}` : ''}` : 'monster'}
         </button>
         <button type="button" className="btn" onClick={() => onSetMode({ kind: 'discard' })} disabled={me.exited}>
-          🗑 Discard…
+          <Icon name="trash" size={15} /> Discard hand
         </button>
       </div>
     </div>
@@ -326,13 +420,15 @@ function PlaceControls({
   return (
     <div className="controls controls-place">
       <div className="controls-head">
-        <span className="controls-title">👹 Place {info?.name ?? 'monster'}</span>
+        <span className="controls-title">
+          <Icon name="skull" size={15} /> Place {info?.name ?? 'monster'}
+        </span>
         <span className="controls-sub">{info?.stat}</span>
       </div>
       <p className="controls-hint">
         {targets.length === 0
           ? 'No rival can receive a monster right now. Cancel and choose another action.'
-          : 'Choose a rival to block — they must have a Labyrinth Card, no monster, and must not be returning.'}
+          : 'Choose a rival to block - they must have a Labyrinth Card, no monster, and must not be returning.'}
       </p>
       {monsters.length > 1 && (
         <div className="controls-targets" role="group" aria-label="Switch monster card">
@@ -341,7 +437,7 @@ function PlaceControls({
             <button
               key={m.uid}
               type="button"
-              className={cn('btn btn-small', m.uid === mode.cardUid && 'is-active')}
+              className={cn('btn btn--small', m.uid === mode.cardUid && 'is-active')}
               onClick={() => onSetMode({ kind: 'place', cardUid: m.uid })}
             >
               {DEFS[m.defId]?.name} ({DEFS[m.defId]?.power})
@@ -351,15 +447,15 @@ function PlaceControls({
       )}
       <div className="controls-buttons">
         {targets.map((t) => (
-          <button key={t.id} type="button" className="btn btn-primary" onClick={() => onAction({ type: 'placeMonster', cardUid: mode.cardUid, targetId: t.id })}>
-            Place on {t.name}
+          <button key={t.id} type="button" className="btn btn--primary" onClick={() => onAction({ type: 'placeMonster', cardUid: mode.cardUid, targetId: t.id })}>
+            <Icon name="target" size={15} /> Place on {t.name}
           </button>
         ))}
         <button type="button" className="btn" onClick={onCancel}>
           Cancel
         </button>
       </div>
-      {targets.length > 0 && <p className="controls-tip">You can also click “Place here” on a rival's panel.</p>}
+      {targets.length > 0 && <p className="controls-tip">You can also click "Place here" on a rival's panel.</p>}
     </div>
   );
 }
@@ -397,10 +493,12 @@ function BattleControls({
   return (
     <div className="controls controls-battle">
       <div className="controls-head">
-        <span className="controls-title">⚔ Battle {md.name}</span>
+        <span className="controls-title">
+          <Icon name="swords" size={15} /> Battle {md.name}
+        </span>
         <span className="controls-sub">
           Strength {forecast.effectivePower}
-          {forecast.monsterPenalty > 0 ? ` (${forecast.monsterPower} − ${forecast.monsterPenalty} Princess)` : ''}
+          {forecast.monsterPenalty > 0 ? ` (${forecast.monsterPower} - ${forecast.monsterPenalty} Princess)` : ''}
           {undead ? ' · Undead' : ''}
           {md.power !== undefined && forecast.monsterPenalty === 0 ? ` (printed ${md.power})` : ''}
         </span>
@@ -414,7 +512,7 @@ function BattleControls({
               return (
                 <span key={l.uid} className="forecast-char">
                   <b>{ld?.name}</b> {l.dice}D{l.bonus > 0 ? `+${l.bonus}` : ''}
-                  {l.treasureBonus > 0 && <em className="forecast-char-treasure"> +{l.treasureBonus} ✦</em>}
+                  {l.treasureBonus > 0 && <em className="forecast-char-treasure"> +{l.treasureBonus} treasure</em>}
                 </span>
               );
             })}
@@ -427,7 +525,7 @@ function BattleControls({
               Flat bonus <b>{forecast.flatBonus > 0 ? `+${forecast.flatBonus}` : '0'}</b>
             </span>
             <span>
-              Range <b>{forecast.minTotal}–{forecast.maxTotal}</b>
+              Range <b>{forecast.minTotal}-{forecast.maxTotal}</b>
             </span>
             <span>
               Average <b>{forecast.expectedTotal.toFixed(1)}</b>
@@ -444,7 +542,7 @@ function BattleControls({
             <div className="forecast-treasures">
               {forecast.treasureBonuses.map((tb) => (
                 <Pill key={tb.uid} tone="gold">
-                  ✦ {TREASURE[tb.defId]?.name} +{tb.amount}
+                  <Icon name="spark" size={11} /> {TREASURE[tb.defId]?.name} +{tb.amount}
                 </Pill>
               ))}
             </div>
@@ -452,35 +550,35 @@ function BattleControls({
         </div>
       ) : isClericBanish ? (
         <p className="forecast-note">
-          ✨ This Cleric will banish the Undead <b>{md.name}</b> without a single die roll. The Cleric goes to the discard pile.
+          <Icon name="heal" size={13} /> This Cleric will banish the Undead <b>{md.name}</b> without a single die roll. The Cleric goes to the discard pile.
         </p>
       ) : (
         <p className="forecast-note">
           {canBanishTreasure && killDef !== undefined
-            ? `Select Character Cards to roll dice — or banish ${md.name} with ${killDef.name} without rolling.`
+            ? `Select Character Cards to roll dice - or banish ${md.name} with ${killDef.name} without rolling.`
             : forecast.error ?? 'Select one or more Character Cards from your hand.'}
         </p>
       )}
 
       <div className="controls-buttons">
         {isClericBanish && (
-          <button type="button" className="btn btn-primary btn-big" onClick={() => onAction({ type: 'battle', cardUids: [...selected] })}>
-            ✨ Banish with Cleric
+          <button type="button" className="btn btn--primary btn--large" onClick={() => onAction({ type: 'battle', cardUids: [...selected] })}>
+            <Icon name="heart" size={16} /> Banish with Cleric
           </button>
         )}
         {validDice && (
-          <button type="button" className="btn btn-primary btn-big" onClick={() => onAction({ type: 'battle', cardUids: [...selected] })}>
-            🎲 Roll the dice <small>{forecast.dice}D{forecast.flatBonus > 0 ? `+${forecast.flatBonus}` : ''}</small>
+          <button type="button" className="btn btn--primary btn--large" onClick={() => onAction({ type: 'battle', cardUids: [...selected] })}>
+            <Icon name="dice" size={16} /> Roll the dice <small>{forecast.dice}D{forecast.flatBonus > 0 ? `+${forecast.flatBonus}` : ''}</small>
           </button>
         )}
         {canBanishTreasure && !isClericBanish && killDef !== undefined && (
           <button
             type="button"
-            className={cn('btn btn-big', !validDice && 'btn-primary')}
+            className={cn('btn btn--large', !validDice && 'btn--primary')}
             onClick={() => onAction({ type: 'battle', cardUids: [] })}
             title={`${killDef.name}: eliminate an Undead in battle. It is revealed and kept.`}
           >
-            ✨ Banish with {killDef.name}
+            <Icon name="spark" size={15} /> Banish with {killDef.name}
           </button>
         )}
         <button type="button" className="btn" onClick={onCancel}>
@@ -493,7 +591,7 @@ function BattleControls({
       )}
       {!validDice && !isClericBanish && !canBanishTreasure && !hasFighters && !hasCleric && (
         <p className="controls-tip">
-          No Character Cards in hand. Cancel, then choose “Discard…” to draw new cards — the monster keeps blocking movement until it is dealt with.
+          No Character Cards in hand. Cancel, then choose "Discard hand" to draw new cards - the monster keeps blocking movement until it is dealt with.
         </p>
       )}
       {validDice && forecast.winChance === 0 && (
@@ -524,7 +622,7 @@ function DiscardControls({
   const zeroAllowed = discardZeroAllowed(view, me);
   const hint = view.endPhase
     ? zeroAllowed
-      ? 'End Phase: no hand refresh any more. You may discard any number of cards — 0 is allowed while another action is still possible.'
+      ? 'End Phase: no hand refresh any more. You may discard any number of cards - 0 is allowed while another action is still possible.'
       : 'End Phase: you cannot move, place a monster or battle, so you must discard at least 1 card as your action.'
     : count === 0
       ? 'Click cards to mark them for discard. Discarding 0 is allowed: you end your turn and still refresh to 5.'
@@ -533,7 +631,9 @@ function DiscardControls({
   return (
     <div className="controls controls-discard">
       <div className="controls-head">
-        <span className="controls-title">🗑 Discard your hand</span>
+        <span className="controls-title">
+          <Icon name="trash" size={15} /> Discard your hand
+        </span>
         <span className="controls-sub">
           {count} selected{view.endPhase ? ' · End Phase, no refresh' : ''}
         </span>
@@ -542,7 +642,7 @@ function DiscardControls({
       <div className="controls-buttons">
         <button
           type="button"
-          className="btn btn-primary btn-big"
+          className="btn btn--primary btn--large"
           disabled={count === 0 && !zeroAllowed}
           onClick={() => onAction({ type: 'discard', cardUids: [...selected] })}
         >
