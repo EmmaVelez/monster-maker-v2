@@ -1,0 +1,29 @@
+{
+  "name": "monster-maker-v2",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Monster Maker v2 — a multiplayer browser deck-building game of labyrinths, monsters and treasure.",
+  "workspaces": [
+    "game-core",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace client",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:client": "npm run dev --workspace client",
+    "dev:server": "npm run dev --workspace server",
+    "start": "npm run start --workspace server",
+    "smoke": "node tools/smoke.mjs",
+    "simulate": "tsx tools/simulate.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true,
+    "esbuild@0.28.2": true
+  }
+}

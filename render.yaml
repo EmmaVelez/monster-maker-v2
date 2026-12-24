@@ -1,0 +1,25 @@
+# Render blueprint — Monster Maker v2 single-web-service deployment.
+#
+# One free Web Service serves BOTH the built client (static SPA from client/dist)
+# and the game WebSocket on the same origin/port, so the browser's wss://page-host
+# default works with no CORS, no second service and no database. Rooms live in
+# server memory (a free-tier restart or idle spin-down clears them — players
+# simply create a new room).
+#
+# Usage: push to GitHub, then on Render: New → Web Service → Blueprint → pick
+# the repo (render.yaml is detected automatically). Auto-deploys on every push.
+services:
+  - type: web
+    name: monster-maker-v2
+    runtime: node
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /healthz
+    # --include=dev is required: the client build needs typescript/vite from
+    # devDependencies. STATIC_DIR is deliberately unset — the server resolves
+    # client/dist relative to the repository root, so no checkout path is hardcoded.
+    buildCommand: npm ci --include=dev && npm run build --workspace client
+    startCommand: npm run start --workspace server
+    envVars:
+      - key: NODE_VERSION
+        value: 22.10.0
